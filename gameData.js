@@ -14,13 +14,13 @@ const gameData = {
         escalaVidaPorOnda: 0.12, // +12% de vida dos invasores a cada onda
         bonusOnda: (n) => 20 + n * 4,       // créditos ao limpar a onda n
         bonusChamadaAntecipada: 2,          // créditos por segundo antecipado
-        maxPoliciaisPorAlarme: 2,
+        maxGuardasPorAlarme: 2,
     },
 
     // Dificuldades: multiplicam a vida dos invasores e os créditos iniciais
     dificuldades: {
         facil:   { nome: "Recruta",   vida: 0.75, dinheiro: 1.2 },
-        normal:  { nome: "Vigilante", vida: 1.0,  dinheiro: 1.0 },
+        normal:  { nome: "Agente",    vida: 1.0,  dinheiro: 1.0 },
         dificil: { nome: "Elite",     vida: 1.3,  dinheiro: 0.9 },
     },
 
@@ -30,7 +30,7 @@ const gameData = {
     // ------------------------------------------------------------------------
     torres: {
         cftv: {
-            nome: "Câmera CFTV",
+            nome: "Câmera de Rua",
             tecla: "1",
             cor: "#4fc3f7",
             descricao: "Os ladrões evitam ser filmados e trocam de caminho para fugir das câmeras. Quem passa filmado recebe mais dano. Não enxerga hackers.",
@@ -54,7 +54,7 @@ const gameData = {
             ],
         },
         cerca: {
-            nome: "Cerca Elétrica",
+            nome: "Cerca de Choque",
             tecla: "3",
             cor: "#ffd54a",
             ataque: true,
@@ -66,10 +66,10 @@ const gameData = {
             ],
         },
         nevoa: {
-            nome: "Gerador de Névoa",
+            nome: "Cortina de Fumaça",
             tecla: "4",
             cor: "#b8c7d9",
-            descricao: "Libera névoa de segurança que desorienta os invasores e reduz a velocidade deles na área.",
+            descricao: "Solta uma fumaça densa que desorienta os invasores e reduz a velocidade deles na área.",
             niveis: [
                 { custo: 80,  alcance: 2.0, lentidao: 0.35 },
                 { custo: 80,  alcance: 2.3, lentidao: 0.45 },
@@ -77,18 +77,18 @@ const gameData = {
             ],
         },
         alarme: {
-            nome: "Alarme Monitorado",
+            nome: "Sensor Sentinela",
             tecla: "5",
             cor: "#ff5252",
-            descricao: "Detecta qualquer intruso — é o único que enxerga hackers, que ficam visíveis na área — e aciona a Polícia, que sai da delegacia para enfrentar os invasores.",
+            descricao: "Detecta qualquer intruso — é o único que enxerga hackers, que ficam visíveis na área — e aciona os guardas da Central de Segurança, que saem para enfrentar os invasores.",
             niveis: [
-                { custo: 100, alcance: 3.0, intervalo: 7.0, policialVida: 130, policialDano: 12 },
-                { custo: 110, alcance: 3.3, intervalo: 5.5, policialVida: 190, policialDano: 18 },
-                { custo: 160, alcance: 3.6, intervalo: 4.0, policialVida: 270, policialDano: 26 },
+                { custo: 100, alcance: 3.0, intervalo: 7.0, guardaVida: 130, guardaDano: 12 },
+                { custo: 110, alcance: 3.3, intervalo: 5.5, guardaVida: 190, guardaDano: 18 },
+                { custo: 160, alcance: 3.6, intervalo: 4.0, guardaVida: 270, guardaDano: 26 },
             ],
         },
         drone: {
-            nome: "Drone de Patrulha",
+            nome: "Drone Vigia",
             tecla: "6",
             cor: "#d4ff3a",
             ataque: true,
@@ -103,7 +103,7 @@ const gameData = {
 
     // ------------------------------------------------------------------------
     //  INVASORES. velocidade em células/s. danoBase = dano ao chegar no
-    //  cliente. danoCorpo = dano por golpe contra policiais.
+    //  cliente. danoCorpo = dano por golpe contra os guardas.
     // ------------------------------------------------------------------------
     inimigos: {
         ladrao: {
@@ -122,7 +122,7 @@ const gameData = {
             danoBase: 10, danoCorpo: 16, escala: 1.3, tinta: "#3b3f46",
         },
         hacker: {
-            nome: "Hacker", descricao: "Camuflado: só aparece na área de um Alarme Monitorado. Não liga para câmeras.",
+            nome: "Hacker", descricao: "Camuflado: só aparece na área de um Sensor Sentinela. Não liga para câmeras.",
             vida: 80, velocidade: 1.3, armadura: 0, recompensa: 14,
             danoBase: 6, danoCorpo: 6, escala: 0.95, tinta: "#00c853", camuflado: true,
         },
@@ -160,24 +160,24 @@ const gameData = {
     ],
 
     // ------------------------------------------------------------------------
-    //  HABILIDADES da Central de Monitoramento
+    //  HABILIDADES da Comandos da Central
     // ------------------------------------------------------------------------
     habilidades: {
         viatura: {
-            nome: "Viatura Tática", tecla: "Q", recarga: 45,
+            nome: "Carro de Ronda", tecla: "Q", recarga: 45,
             dano: 150, danoPorOnda: 20, velocidade: 6,
-            descricao: "Pronto atendimento: a viatura sai da Central de Segurança e caça os invasores pela rua, atropelando quem estiver no caminho.",
+            descricao: "O carro de ronda sai da Central de Segurança e caça os invasores pela rua, atropelando quem estiver no caminho.",
         },
         panico: {
-            nome: "Botão de Pânico", tecla: "W", recarga: 60, duracao: 3,
-            descricao: "Aciona a central: todos os invasores ficam paralisados por alguns segundos.",
+            nome: "Alerta Geral", tecla: "W", recarga: 60, duracao: 3,
+            descricao: "Dispara a sirene da central: todos os invasores ficam paralisados por alguns segundos.",
         },
     },
 
     // ------------------------------------------------------------------------
     //  MAPAS — uma string por linha (todas do mesmo tamanho)
     //   L = covil dos ladrões (início)       C = cliente protegido (fim)
-    //   B = Central de Segurança (viatura)    P = delegacia (polícia do alarme)
+    //   B = Central de Segurança (de onde saem a viatura e os guardas do alarme)
     //   # = rua      + = ponto de instalação   . = grama
     //   T = árvore   H = casa vizinha
     //  As ruas podem se dividir: os ladrões escolhem o caminho mais curto
@@ -197,7 +197,7 @@ const gameData = {
                 "T....+#.+.+.#...+..T",
                 "..H...#..+..#+.....T",
                 "......##############",
-                ".T...+.+.P.+.+..#+.#",
+                ".T...+.+.H.+.+..#+.#",
                 "..T.......H...+.#.+#",
                 "T...H....T....+.###C",
                 "..T....T.....H...B..",
@@ -217,7 +217,7 @@ const gameData = {
                 "..H#...+..#.+...#...",
                 "T..#.+....#..H.+#.+.",
                 "...##############...",
-                ".+.#..+.P.+.+...#+.T",
+                ".+.#..+.H.+.+...#+.T",
                 "T..#...+.....+..#...",
                 "...##############...",
                 ".T.....+.B#+...T..H.",

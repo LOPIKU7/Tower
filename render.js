@@ -604,14 +604,14 @@ function desenharInimigo(c, e, tempo) {
     }
 }
 
-function desenharPolicial(c, p, tempo) {
+function desenharGuarda(c, p, tempo) {
     const pe = TC * 0.28;
     c.save();
     c.fillStyle = 'rgba(0,0,0,0.28)'; elipse(c, p.x, p.y + pe, TC * 0.24, TC * 0.08); c.fill();
-    c.strokeStyle = p.voltando ? 'rgba(143,179,255,0.45)' : 'rgba(143,179,255,0.9)'; c.lineWidth = 1.5;
+    c.strokeStyle = p.voltando ? 'rgba(212,255,58,0.4)' : 'rgba(212,255,58,0.85)'; c.lineWidth = 1.5;
     elipse(c, p.x, p.y + pe, TC * 0.3, TC * 0.1); c.stroke();
-    const { topo } = desenharPersonagem(c, 'policial', p, tempo, { andando: !p.lutando });
-    if (p.vida < p.vidaMax) barraVida(c, p.x, topo - 7, TC * 0.55, Math.max(0, p.vida / p.vidaMax), '#5c8dff');
+    const { topo } = desenharPersonagem(c, 'guarda', p, tempo, { andando: !p.lutando });
+    if (p.vida < p.vidaMax) barraVida(c, p.x, topo - 7, TC * 0.55, Math.max(0, p.vida / p.vidaMax), COR.marcaClara);
     c.restore();
 }
 
@@ -624,8 +624,8 @@ function letreiro(c, x, y, texto, fundo, cor) {
     c.fillStyle = cor; c.fillText(texto, x, y + 0.5);
 }
 
-// Central de Segurança (B): de onde sai a Viatura Tática
-function desenharCentral(c, cx, cy, tempo) {
+// Central de Segurança (B): de onde saem o Carro de Ronda e os guardas chamados pelo alarme
+function desenharCentral(c, cx, cy, tempo, ativa) {
     const s = TC * 0.5;
     c.fillStyle = 'rgba(0,0,0,0.3)'; caminhoRet(c, cx - s + 3, cy - s + 5, 2 * s, 2 * s, 6); c.fill();
     c.fillStyle = '#dfe4ea'; caminhoRet(c, cx - s, cy - s, 2 * s, 2 * s, 6); c.fill();
@@ -646,43 +646,17 @@ function desenharCentral(c, cx, cy, tempo) {
     c.beginPath();
     for (let yy = cy + s * 0.46; yy < cy + s * 0.92; yy += 3) { c.moveTo(cx - s * 0.55, yy); c.lineTo(cx + s * 0.55, yy); }
     c.stroke();
-    letreiro(c, cx, cy + s * 1.12, 'CENTRAL', COR.marcaEsc, COR.lima);
-}
-
-// Delegacia (P): de onde saem os policiais chamados pelo alarme
-function desenharDelegacia(c, cx, cy, tempo, ativa) {
-    const s = TC * 0.5;
-    c.fillStyle = 'rgba(0,0,0,0.3)'; caminhoRet(c, cx - s + 3, cy - s + 5, 2 * s, 2 * s, 6); c.fill();
-    c.fillStyle = '#e9e4d8'; caminhoRet(c, cx - s, cy - s, 2 * s, 2 * s, 6); c.fill();
-    c.strokeStyle = '#7d7564'; c.lineWidth = 1.5; c.stroke();
-    const g = c.createLinearGradient(cx, cy - s, cx, cy + s * 0.3);
-    g.addColorStop(0, '#34466b'); g.addColorStop(1, '#16203a');
-    c.fillStyle = g; caminhoRet(c, cx - s * 0.86, cy - s * 0.86, s * 1.72, s * 1.15, 5); c.fill();
-    // estrela/distintivo
-    c.save(); c.translate(cx, cy - s * 0.3);
-    c.fillStyle = '#ffd54a';
-    c.beginPath();
-    for (let k = 0; k < 10; k++) {
-        const a = k * Math.PI / 5 - Math.PI / 2, rr = k % 2 ? s * 0.13 : s * 0.3;
-        c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
-    }
-    c.closePath(); c.fill();
-    c.strokeStyle = '#8a6d00'; c.lineWidth = 1; c.stroke();
-    c.restore();
-    // sirenes no telhado
+    // sirenes: piscam quando um guarda sai
     const alt = Math.floor(tempo * 8) % 2;
-    for (const [i, x] of [[0, cx - s * 0.62], [1, cx + s * 0.62]]) {
+    for (const [i, x] of [[0, cx - s * 0.62], [1, cx + s * 0.05]]) {
         const acesa = ativa && (alt === i);
         c.save();
         if (acesa) { c.shadowBlur = 14; c.shadowColor = i ? '#2979ff' : '#ff1744'; }
         c.fillStyle = acesa ? (i ? '#2979ff' : '#ff1744') : (i ? '#13306b' : '#5a0d17');
-        circulo(c, x, cy - s * 0.62, 3.5); c.fill();
+        circulo(c, x, cy - s * 0.66, 3.2); c.fill();
         c.restore();
     }
-    // portas
-    c.fillStyle = '#4e3b2a'; c.fillRect(cx - s * 0.22, cy + s * 0.4, s * 0.44, s * 0.55);
-    c.fillStyle = '#ffd54a'; circulo(c, cx + s * 0.12, cy + s * 0.68, 1.3); c.fill();
-    letreiro(c, cx, cy + s * 1.12, 'POLÍCIA', '#16203a', '#ffffff');
+    letreiro(c, cx, cy + s * 1.12, 'CENTRAL', COR.marcaEsc, COR.lima);
 }
 
 // trechos de rua filmados: o motor encarece esses trechos e os ladrões desviam
@@ -805,8 +779,7 @@ function renderizar() {
 
     desenharRuasFilmadas(c, m, tempo);
     desenharEsconderijo(c, m.L.x * TC + TC / 2, m.L.y * TC + TC / 2, tempo);
-    desenharCentral(c, m.B.x * TC + TC / 2, m.B.y * TC + TC / 2, tempo);
-    desenharDelegacia(c, m.P.x * TC + TC / 2, m.P.y * TC + TC / 2, tempo, G.delegaciaAtiva > 0);
+    desenharCentral(c, m.B.x * TC + TC / 2, m.B.y * TC + TC / 2, tempo, G.centralAtiva > 0);
 
     // efeitos de chão
     for (const t of G.torres) {
@@ -832,12 +805,12 @@ function renderizar() {
     // personagens ordenados por profundidade
     const ents = [];
     for (const e of G.inimigos) ents.push([e.y, 0, e]);
-    for (const p of G.policiais) ents.push([p.y, 1, p]);
+    for (const p of G.guardas) ents.push([p.y, 1, p]);
     for (const v of G.viaturas) ents.push([v.y, 2, v]);
     ents.sort((a, b) => a[0] - b[0]);
     for (const [, k, o] of ents) {
         if (k === 0) desenharInimigo(c, o, tempo);
-        else if (k === 1) desenharPolicial(c, o, tempo);
+        else if (k === 1) desenharGuarda(c, o, tempo);
         else desenharViatura(c, o, tempo);
     }
 

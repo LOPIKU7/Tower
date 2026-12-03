@@ -12,8 +12,8 @@ const G = {
     mapaId: 'bairro', mapa: null, fundo: null,
     dificuldade: localStorage.getItem('guardTower.dificuldade') || 'normal',
     torres: [], torrePorCelula: {},
-    inimigos: [], policiais: [], viaturas: [], projeteis: [], raios: [], particulas: [], textos: [], corpos: [],
-    custoCam: null, campoCam: null, delegaciaAtiva: 0,
+    inimigos: [], guardas: [], viaturas: [], projeteis: [], raios: [], particulas: [], textos: [], corpos: [],
+    custoCam: null, campoCam: null, centralAtiva: 0,
     dinheiro: 0, vida: 0, vidaMax: 0, onda: 0, pontos: 0, abates: 0,
     velocidade: 1, tempo: 0,
     fila: [], tempoOnda: 0, contagem: null, bonusPendente: 0,
@@ -97,7 +97,7 @@ const Som = (() => {
 //  MAPA E NAVEGAÇÃO
 //  As ruas formam uma malha (podem se dividir). Cada personagem anda de
 //  célula em célula: ladrões seguem um "campo de custo" até o cliente
-//  (câmeras deixam células mais caras), polícia e viatura usam busca em
+//  (câmeras deixam células mais caras), guardas e viatura usam busca em
 //  largura até o alvo.
 // ============================================================================
 const VIZ = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -111,7 +111,7 @@ function montarMapa(id) {
     const pos = {}, slots = [], ruas = [];
     for (let y = 0; y < linhas; y++) for (let x = 0; x < cols; x++) {
         const ch = grid[y][x];
-        if ('LCBP'.includes(ch)) pos[ch] = { x, y };
+        if ('LCB'.includes(ch)) pos[ch] = { x, y };
         else if (ch === '+') slots.push({ x, y });
     }
     const ehRua = (x, y) => y >= 0 && y < linhas && x >= 0 && x < cols && '#LC'.includes(grid[y][x]);
@@ -123,11 +123,10 @@ function montarMapa(id) {
     };
     const m = {
         id, def, grid, linhas, cols, slots, ruas, ehRua,
-        L: pos.L, C: pos.C, B: pos.B, P: pos.P,
+        L: pos.L, C: pos.C, B: pos.B,
         largura: cols * TC, altura: linhas * TC,
     };
     m.portaB = porta(pos.B, 'Central de Segurança (B)');
-    m.portaP = porta(pos.P, 'delegacia (P)');
     m.custoBase = new Float64Array(cols * linhas).fill(1);
     m.campoBase = campoDistancia(m, m.C, m.custoBase);
     if (!isFinite(m.campoBase[pos.L.y * cols + pos.L.x])) throw new Error(`Mapa "${id}" sem caminho entre L e C`);
@@ -293,13 +292,13 @@ function novoJogo(mapaId) {
     carregarMapa(mapaId);
     Object.assign(G, {
         torres: [], torrePorCelula: {},
-        inimigos: [], policiais: [], viaturas: [], projeteis: [], raios: [], particulas: [], textos: [], corpos: [],
+        inimigos: [], guardas: [], viaturas: [], projeteis: [], raios: [], particulas: [], textos: [], corpos: [],
         dinheiro: Math.round(CFG.dinheiroInicial * dificuldadeAtual().dinheiro), vida: CFG.vidaBase, vidaMax: CFG.vidaBase,
         onda: 0, pontos: 0, abates: 0, tempo: 0,
         fila: [], tempoOnda: 0, contagem: null, bonusPendente: 0,
         construir: null, selecionada: null,
         cd: { viatura: 0, panico: 0 },
-        shake: 0, flashBase: 0, flashPanico: 0, alarmeNivel: 0, alarmeAtivo: false, delegaciaAtiva: 0,
+        shake: 0, flashBase: 0, flashPanico: 0, alarmeNivel: 0, alarmeAtivo: false, centralAtiva: 0,
         estado: 'jogando',
     });
     recalcularRotas();
@@ -360,7 +359,7 @@ function chamarOnda() {
     if (tipos.has('chefe')) UI.toast('⚠ Chefe da Quadrilha a caminho!', 'perigo');
     else UI.toast(`Onda ${G.onda} a caminho!`);
     if (tipos.has('hacker') && !gameData.ondas.slice(0, G.onda - 1).some(o => o.some(g => g.tipo === 'hacker'))) {
-        UI.toast('Hackers são camuflados: só o Alarme Monitorado consegue detectá-los!', 'dica', 6000);
+        UI.toast('Hackers são camuflados: só o Sensor Sentinela consegue detectá-los!', 'dica', 6000);
     }
 }
 
@@ -404,7 +403,7 @@ function criarInimigo(tipo) {
 // ============================================================================
 //  COMBATE
 // ============================================================================
-// Hackers camuflados só podem ser alvo quando um Alarme Monitorado os revela.
+// Hackers camuflados só podem ser alvo quando um Sensor Sentinela os revela.
 function visivelPara(e) {
     return !e.def.camuflado || e.revelado;
 }
@@ -500,45 +499,45 @@ function atualizarAuras(dt) {
             if (t.disparado) {
                 algumAlarme = true;
                 if (!antes) Som.tocar('alarme');
-                const ativos = G.policiais.filter(p => p.alarmeId === t.id).length;
-                if (t.timer >= n.intervalo && ativos < CFG.maxPoliciaisPorAlarme) { criarPolicial(t, n); t.timer = 0; }
+                const ativos = G.guardas.filter(p => p.alarmeId === t.id).length;
+                if (t.timer >= n.intervalo && ativos < CFG.maxGuardasPorAlarme) { criarGuarda(t, n); t.timer = 0; }
             }
         }
     }
     G.alarmeAtivo = algumAlarme;
 }
 
-// ---------------------------------------------------------------- polícia
-function criarPolicial(t, n) {
-    const m = G.mapa, ini = centroCel(m.P);
+// ---------------------------------------------------------------- guardas da Central de Segurança
+function criarGuarda(t, n) {
+    const m = G.mapa, ini = centroCel(m.B);
     const p = {
         id: G.idSeq++, alarmeId: t.id,
-        cel: { ...m.P }, prox: { ...m.portaP }, rota: [], bx: ini.x, by: ini.y, mdx: 0, mdy: 1,
+        cel: { ...m.B }, prox: { ...m.portaB }, rota: [], bx: ini.x, by: ini.y, mdx: 0, mdy: 1,
         off: (Math.random() - 0.5) * 0.2 * TC, x: ini.x, y: ini.y,
-        vida: n.policialVida, vidaMax: n.policialVida, dano: n.policialDano,
+        vida: n.guardaVida, vidaMax: n.guardaVida, dano: n.guardaDano,
         cd: 0, vidaUtil: 30, fase: 0, golpe: 0, flash: 0, lutando: false, replan: 0, voltando: false,
     };
     posicionar(p);
-    G.policiais.push(p);
-    G.delegaciaAtiva = 2.5;
-    textoFlutuante(ini.x, ini.y - TC * 0.6, 'Polícia a caminho!', '#8fb3ff', 12);
+    G.guardas.push(p);
+    G.centralAtiva = 2.5;
+    textoFlutuante(ini.x, ini.y - TC * 0.6, 'Guarda a caminho!', '#d4ff3a', 12);
     Som.tocar('guarda');
 }
 
 function emContato(a, b) { return Math.hypot(a.bx - b.bx, a.by - b.by) < TC * 0.5; }
 
-function policialEmContato(e) {
-    for (const p of G.policiais) if (p.vida > 0 && !p.voltando && emContato(p, e)) return p;
+function guardaEmContato(e) {
+    for (const p of G.guardas) if (p.vida > 0 && !p.voltando && emContato(p, e)) return p;
     return null;
 }
 
 // escolhe o invasor mais perto (pela rua), de preferência na área do alarme que chamou
-function planejarPolicial(p) {
+function planejarGuarda(p) {
     const m = G.mapa;
     const de = p.prox || p.cel;
     if (p.voltando || p.vidaUtil <= 0) {
         p.voltando = true;
-        p.rota = rotaBFS(de, m.portaP);
+        p.rota = rotaBFS(de, m.portaB);
         return;
     }
     const alarme = G.torres.find(t => t.id === p.alarmeId);
@@ -549,7 +548,7 @@ function planejarPolicial(p) {
         const naArea = vivos.filter(e => Math.hypot(e.x - alarme.cx, e.y - alarme.cy) <= raio);
         if (naArea.length) candidatos = naArea;
     }
-    if (!candidatos.length) { p.voltando = true; p.rota = rotaBFS(de, m.portaP); return; }
+    if (!candidatos.length) { p.voltando = true; p.rota = rotaBFS(de, m.portaB); return; }
     const dist = distanciasBFS(de);
     let alvo = null, melhor = Infinity;
     for (const e of candidatos) {
@@ -559,9 +558,9 @@ function planejarPolicial(p) {
     p.rota = alvo ? rotaBFS(de, alvo.prox || alvo.cel) : [];
 }
 
-function atualizarPoliciais(dt) {
+function atualizarGuardas(dt) {
     const m = G.mapa;
-    for (const p of G.policiais) {
+    for (const p of G.guardas) {
         p.vidaUtil -= dt;
         p.flash = Math.max(0, p.flash - dt * 5);
         p.golpe = Math.max(0, p.golpe - dt * 3);
@@ -576,18 +575,18 @@ function atualizarPoliciais(dt) {
         p.lutando = !!alvo;
         if (alvo) {
             p.cd -= dt;
-            if (p.cd <= 0) { causarDano(alvo, p.dano, 'policia'); p.cd = 0.8; p.golpe = 1; faiscas(alvo.x, alvo.y - TC * 0.3, 3, '#8fb3ff'); }
+            if (p.cd <= 0) { causarDano(alvo, p.dano, 'guarda'); p.cd = 0.8; p.golpe = 1; faiscas(alvo.x, alvo.y - TC * 0.3, 3, '#d4ff3a'); }
             p.olhaEsq = alvo.x < p.x;
         } else {
             p.replan -= dt;
-            if (p.replan <= 0) { p.replan = 0.4; planejarPolicial(p); }
+            if (p.replan <= 0) { p.replan = 0.4; planejarGuarda(p); }
             if (andar(p, 1.4 * TC * dt, q => q.rota.shift() || null)) p.fase += dt * 1.4 * 7.5;
-            // voltou para a delegacia: entra e some
-            if (p.voltando && mesmaCel(p.cel, m.portaP) && !p.prox && !p.rota.length) p.saiu = true;
+            // voltou para a Central: entra e some
+            if (p.voltando && mesmaCel(p.cel, m.portaB) && !p.prox && !p.rota.length) p.saiu = true;
         }
-        if (p.vida <= 0 && !p.saiu) { textoFlutuante(p.x, p.y - TC * 0.5, 'Policial ferido', '#8fb3ff', 11); fumaca(p.x, p.y, 6); }
+        if (p.vida <= 0 && !p.saiu) { textoFlutuante(p.x, p.y - TC * 0.5, 'Guarda ferido', '#d4ff3a', 11); fumaca(p.x, p.y, 6); }
     }
-    G.policiais = G.policiais.filter(p => p.vida > 0 && !p.saiu && p.vidaUtil > -20);
+    G.guardas = G.guardas.filter(p => p.vida > 0 && !p.saiu && p.vidaUtil > -20);
 }
 
 function atualizarInimigos(dt) {
@@ -597,7 +596,7 @@ function atualizarInimigos(dt) {
         e.flash = Math.max(0, e.flash - dt * 8);
         e.golpe = Math.max(0, e.golpe - dt * 3);
         if (e.atordoado > 0) { e.atordoado -= dt; e.parado = true; continue; }
-        const p = policialEmContato(e);
+        const p = guardaEmContato(e);
         if (p) {
             e.parado = true;
             e.cdAtaque -= dt;
@@ -810,7 +809,7 @@ function atualizarEfeitos(dt) {
     G.flashBase = Math.max(0, G.flashBase - dt * 3);
     G.flashPanico = Math.max(0, G.flashPanico - dt * 2);
     G.alarmeNivel += ((G.alarmeAtivo ? 1 : 0) - G.alarmeNivel) * Math.min(1, dt * 4);
-    G.delegaciaAtiva = Math.max(0, G.delegaciaAtiva - dt);
+    G.centralAtiva = Math.max(0, G.centralAtiva - dt);
 }
 
 // ============================================================================
@@ -868,7 +867,7 @@ function vender(t) {
     G.dinheiro += v;
     G.torres = G.torres.filter(o => o !== t);
     delete G.torrePorCelula[t.x + ',' + t.y];
-    G.policiais.forEach(p => { if (p.alarmeId === t.id) p.alarmeId = null; });
+    G.guardas.forEach(p => { if (p.alarmeId === t.id) p.alarmeId = null; });
     if (t.tipo === 'cftv') recalcularRotas();
     if (G.selecionada === t) G.selecionada = null;
     textoFlutuante(t.cx, t.cy - TC * 0.3, `+$${v}`, '#ffe066', 13);
@@ -893,12 +892,12 @@ function usarHabilidade(nome) {
         posicionar(v);
         G.viaturas.push(v);
         Som.tocar('sirene');
-        UI.toast('Viatura Tática saiu da Central de Segurança!');
+        UI.toast('Carro de Ronda saiu da Central de Segurança!');
     } else if (nome === 'panico') {
         for (const e of G.inimigos) e.atordoado = Math.max(e.atordoado, hab.duracao);
         G.flashPanico = 1;
         Som.tocar('panico');
-        UI.toast('Botão de Pânico acionado: invasores paralisados!');
+        UI.toast('Alerta Geral acionado: invasores paralisados!');
     }
     G.cd[nome] = hab.recarga;
 }
@@ -913,7 +912,7 @@ function atualizar(dt) {
     if (G.estado !== 'jogando') return;
     atualizarAuras(dt);
     atualizarInimigos(dt);
-    atualizarPoliciais(dt);
+    atualizarGuardas(dt);
     atualizarViaturas(dt);
     atualizarTorres(dt);
     atualizarProjeteis(dt);

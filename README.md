@@ -1,6 +1,6 @@
 # GuardTower
 
-Tower defense de segurança no navegador: instale câmeras, cercas elétricas, alarmes e drones ao longo da rua e impeça a quadrilha de chegar ao cliente em 20 ondas.
+Tower defense de segurança no navegador: instale câmeras, cercas de choque, sensores e drones ao longo da rua e impeça a quadrilha de chegar ao cliente em 20 ondas.
 
 Feito em HTML, CSS e JavaScript puro — sem dependências e sem etapa de build.
 

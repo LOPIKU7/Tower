@@ -31,10 +31,9 @@ const ESTILOS = {
         cabeca: 'chapeu', corCabeca: '#2a2a30', item: 'arma', oculos: true, corrente: true,
         gravata: '#c62828', largura: 1.25,
     },
-    policial: {
-        pele: '#d9a679', camisa: '#2a3b5f', calca: '#18202f', sapato: '#0b0b0b',
-        cabeca: 'quepe', corCabeca: '#18223a', faixa: '#d32f2f', item: 'cassetete',
-        emblema: true, corEmblema: '#ffd54a', cinto: '#111111', largura: 1.05,
+    guarda: {   // guarda da empresa de segurança, chamado pelo alarme
+        pele: '#e9b98c', camisa: '#1f5bff', calca: '#13161c', sapato: '#0b0b0b',
+        cabeca: 'quepe', corCabeca: '#0b2a7a', item: 'cassetete', emblema: true, cinto: '#d4ff3a', largura: 1.05,
     },
     vigia: {   // vigilante da guarita
         pele: '#c98b5b', camisa: '#2f3a48', calca: '#1c2128', sapato: '#0b0b0b',
