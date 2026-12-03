@@ -1,0 +1,321 @@
+/* ==========================================================================
+   GuardTower — Estilo
+   ========================================================================== */
+:root {
+    --azul: #1f5bff;
+    --azul-esc: #0b2a7a;
+    --azul-claro: #4f86ff;
+    --lima: #d4ff3a;
+    --fundo: #070f1f;
+    --painel: rgba(255, 255, 255, 0.045);
+    --borda: rgba(255, 255, 255, 0.09);
+    --texto: #e8eefb;
+    --texto-2: #9fb0cf;
+    --perigo: #ff5252;
+    --ouro: #ffe066;
+    --raio: 14px;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    color: var(--texto);
+    background:
+        radial-gradient(1200px 600px at 15% -10%, rgba(31, 91, 255, 0.28), transparent 60%),
+        radial-gradient(900px 500px at 110% 110%, rgba(212, 255, 58, 0.08), transparent 60%),
+        var(--fundo);
+    overflow-x: hidden;
+}
+
+button { font: inherit; color: inherit; cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+
+#app { min-height: 100%; display: flex; flex-direction: column; }
+
+/* ------------------------------------------------------------------ topo */
+.topo {
+    display: flex; align-items: center; gap: 24px;
+    padding: 10px 20px;
+    background: linear-gradient(180deg, rgba(11, 42, 122, 0.55), rgba(11, 42, 122, 0.15));
+    border-bottom: 1px solid var(--borda);
+    backdrop-filter: blur(6px);
+}
+.marca { display: flex; align-items: center; gap: 10px; min-width: 220px; }
+.escudo { width: 34px; height: 40px; filter: drop-shadow(0 2px 6px rgba(31, 91, 255, 0.6)); }
+.marca-nome { font-weight: 900; font-size: 22px; letter-spacing: 0.04em; line-height: 1; }
+
+/* Nome do jogo: "Guard" lima + "Tower" azul */
+.nome-jogo { color: var(--lima); }
+.nome-jogo span { color: var(--azul-claro); }
+.marca-sub { font-size: 11px; color: var(--texto-2); text-transform: uppercase; letter-spacing: 0.12em; margin-top: 3px; }
+
+.hud { display: flex; gap: 10px; flex: 1; justify-content: center; flex-wrap: wrap; }
+.hud-item {
+    display: flex; flex-direction: column; gap: 2px;
+    padding: 6px 14px; min-width: 96px;
+    background: var(--painel); border: 1px solid var(--borda); border-radius: 10px;
+}
+.hud-item .rotulo { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--texto-2); }
+.hud-item .valor { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.hud-item .dinheiro { color: var(--ouro); }
+.hud-vida { min-width: 220px; }
+.hud-vida .linha { display: flex; align-items: center; gap: 10px; }
+.barra { flex: 1; height: 10px; background: rgba(0, 0, 0, 0.45); border-radius: 6px; overflow: hidden; border: 1px solid var(--borda); }
+#hudVidaBarra { height: 100%; width: 100%; background: linear-gradient(90deg, #2ecc71, var(--lima)); transition: width 0.25s, background 0.25s; }
+#hudVidaBarra.media { background: linear-gradient(90deg, #f39c12, #ffd54a); }
+#hudVidaBarra.baixa { background: linear-gradient(90deg, #c0392b, var(--perigo)); }
+.pulsar { animation: pulsar 0.35s ease; }
+@keyframes pulsar { 50% { transform: scale(1.18); } }
+
+.controles { display: flex; gap: 6px; }
+.btn-icone {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: var(--painel); border: 1px solid var(--borda);
+    font-weight: 800; font-size: 14px;
+    transition: background 0.15s, border-color 0.15s;
+}
+.btn-icone:hover { background: rgba(255, 255, 255, 0.1); border-color: var(--azul-claro); }
+.btn-icone.ativo { background: var(--azul); border-color: var(--lima); }
+.btn-icone.mudo { opacity: 0.45; text-decoration: line-through; }
+
+/* ------------------------------------------------------------------ layout */
+main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 16px;
+    padding: 16px 20px 20px;
+    align-items: start;
+}
+.palco { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; }
+
+.canvas-wrap {
+    --proporcao: 20 / 12;
+    position: relative;
+    width: min(100%, calc((100vh - 140px) * 20 / 12));
+    aspect-ratio: var(--proporcao);
+    border-radius: var(--raio);
+    overflow: hidden;
+    box-shadow: 0 0 0 1px var(--borda), 0 20px 50px rgba(0, 0, 0, 0.55), 0 0 60px rgba(31, 91, 255, 0.15);
+}
+#gameCanvas { display: block; width: 100%; height: 100%; }
+
+.atalhos { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; font-size: 12px; color: var(--texto-2); }
+kbd {
+    display: inline-block; min-width: 18px; padding: 1px 5px;
+    font: 700 11px/1.4 "Segoe UI", system-ui, sans-serif; text-align: center;
+    background: rgba(255, 255, 255, 0.08); border: 1px solid var(--borda); border-bottom-width: 2px; border-radius: 4px;
+    color: var(--texto);
+}
+
+/* ------------------------------------------------------------------ painéis */
+.lateral {
+    display: flex; flex-direction: column; gap: 10px;
+    position: sticky; top: 12px;
+    max-height: calc(100vh - 110px); overflow-y: auto;
+    scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+}
+.painel {
+    background: var(--painel); border: 1px solid var(--borda); border-radius: var(--raio);
+    padding: 10px 12px;
+}
+.painel h2 {
+    margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--texto-2);
+    display: flex; align-items: center; gap: 8px;
+}
+.painel h2::before { content: ""; width: 4px; height: 12px; border-radius: 2px; background: var(--lima); }
+
+/* loja */
+.loja { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.card {
+    position: relative;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 8px 4px 6px;
+    background: rgba(0, 0, 0, 0.25); border: 1.5px solid var(--borda); border-radius: 12px;
+    transition: transform 0.12s, border-color 0.12s, background 0.12s;
+}
+.card:hover { transform: translateY(-2px); border-color: var(--azul-claro); background: rgba(31, 91, 255, 0.15); }
+.card.selecionado { border-color: var(--lima); background: rgba(212, 255, 58, 0.12); box-shadow: 0 0 0 3px rgba(212, 255, 58, 0.15); }
+.card.sem-dinheiro { opacity: 0.45; }
+.card canvas { width: 42px; height: 42px; }
+.card .nome { font-size: 11px; font-weight: 700; text-align: center; line-height: 1.15; min-height: 26px; display: flex; align-items: center; }
+.card .preco { font-size: 13px; font-weight: 800; color: var(--ouro); }
+.card .tecla { position: absolute; top: 4px; left: 5px; font-size: 10px; font-weight: 800; color: var(--texto-2); }
+
+/* seleção */
+.sel-vazio { font-size: 13px; color: var(--texto-2); line-height: 1.5; margin: 0; }
+.sel-topo { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+.sel-topo canvas { width: 46px; height: 46px; background: rgba(0, 0, 0, 0.3); border-radius: 10px; }
+.sel-nome { font-weight: 800; font-size: 16px; }
+.sel-nivel { font-size: 12px; color: var(--lima); font-weight: 700; }
+.sel-desc { font-size: 12px; color: var(--texto-2); margin: 0 0 10px; line-height: 1.45; }
+.stats { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-bottom: 10px; }
+.stats td { padding: 3px 0; border-bottom: 1px dashed var(--borda); }
+.stats td:first-child { color: var(--texto-2); }
+.stats td:last-child { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stats .prox { color: var(--lima); }
+.modos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 10px; }
+.modos button {
+    padding: 5px 0; font-size: 11px; font-weight: 700;
+    background: rgba(0, 0, 0, 0.25); border: 1px solid var(--borda); border-radius: 7px;
+}
+.modos button.ativo { background: var(--azul); border-color: var(--lima); }
+.acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.btn {
+    padding: 9px 8px; border-radius: 10px; font-weight: 800; font-size: 13px;
+    border: 1px solid var(--borda); background: rgba(255, 255, 255, 0.07);
+    transition: filter 0.12s, transform 0.12s;
+}
+.btn:hover:not(:disabled) { filter: brightness(1.15); transform: translateY(-1px); }
+.btn:disabled { opacity: 0.4; }
+.btn-melhorar { background: linear-gradient(180deg, var(--azul-claro), var(--azul)); border-color: var(--azul-claro); }
+.btn-vender { background: rgba(255, 82, 82, 0.15); border-color: rgba(255, 82, 82, 0.5); color: #ffb3b3; }
+
+/* habilidades */
+.habilidades { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hab {
+    --cd: 0;
+    position: relative; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
+    padding: 7px 6px;
+    background: rgba(0, 0, 0, 0.25); border: 1.5px solid var(--borda); border-radius: 12px;
+    transition: border-color 0.12s;
+}
+.hab:hover:not(:disabled) { border-color: var(--lima); }
+.hab::after {
+    content: ""; position: absolute; inset: 0;
+    background: conic-gradient(rgba(0, 0, 0, 0.65) calc(var(--cd) * 1turn), transparent 0);
+    pointer-events: none;
+}
+.hab.pronta { border-color: rgba(212, 255, 58, 0.5); box-shadow: inset 0 0 18px rgba(212, 255, 58, 0.12); }
+.hab-icone { font-size: 20px; }
+.hab-nome { font-size: 12px; font-weight: 700; }
+.hab-info { font-size: 11px; color: var(--texto-2); font-variant-numeric: tabular-nums; }
+
+/* onda */
+.preview-onda { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; min-height: 36px; }
+.chip {
+    display: flex; align-items: center; gap: 4px;
+    padding: 3px 8px 3px 3px;
+    background: rgba(0, 0, 0, 0.3); border: 1px solid var(--borda); border-radius: 20px;
+    font-size: 12px; font-weight: 700;
+}
+.chip canvas { width: 28px; height: 28px; }
+.chip.chefe { border-color: #ffb300; color: #ffd54a; }
+.chip.camuflado { border-color: #00c853; }
+.contagem { height: 4px; border-radius: 2px; background: rgba(0, 0, 0, 0.35); overflow: hidden; margin-bottom: 8px; }
+#contagemBarra { height: 100%; width: 0; background: var(--lima); }
+.btn-primario {
+    width: 100%; padding: 12px; border-radius: 12px;
+    font-weight: 900; font-size: 15px; letter-spacing: 0.03em;
+    color: #0a1630;
+    background: linear-gradient(180deg, #e4ff7a, var(--lima));
+    border: none;
+    box-shadow: 0 6px 20px rgba(212, 255, 58, 0.25);
+    transition: transform 0.12s, filter 0.12s;
+}
+.btn-primario:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.05); }
+.btn-primario:disabled { background: rgba(255, 255, 255, 0.1); color: var(--texto-2); box-shadow: none; }
+.btn-primario.grande { font-size: 18px; padding: 14px 40px; width: auto; }
+
+/* ------------------------------------------------------------------ overlay */
+.overlay {
+    position: absolute; inset: 0;
+    display: none; align-items: flex-start; justify-content: center;
+    background: radial-gradient(circle at 50% 40%, rgba(7, 15, 31, 0.72), rgba(7, 15, 31, 0.92));
+    backdrop-filter: blur(3px);
+    padding: 20px;
+    overflow: auto;
+}
+.overlay.visivel { display: flex; animation: aparecer 0.25s ease; }
+@keyframes aparecer { from { opacity: 0; } }
+.tela { text-align: center; max-width: 760px; width: 100%; margin: auto; flex-shrink: 0; }
+.tela h1 { margin: 0; font-size: clamp(28px, 4vw, 46px); font-weight: 900; letter-spacing: 0.02em; }
+.tela .sub { color: var(--texto-2); margin: 6px auto 14px; max-width: 560px; line-height: 1.5; }
+.tela .logo { width: 52px; height: 60px; margin-bottom: 4px; filter: drop-shadow(0 4px 16px rgba(31, 91, 255, 0.8)); }
+.mapas { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: 600px; margin: 0 auto 12px; }
+.dificuldades { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 16px; background: rgba(0, 0, 0, 0.3); border: 1px solid var(--borda); border-radius: 12px; }
+.dificuldades button { padding: 7px 18px; border: none; border-radius: 9px; background: transparent; font-weight: 800; font-size: 13px; color: var(--texto-2); }
+.dificuldades button:hover { color: var(--texto); }
+.dificuldades button.ativo { background: var(--azul); color: #fff; box-shadow: 0 0 0 1px var(--lima); }
+.mapa-card {
+    text-align: left; padding: 10px;
+    background: rgba(255, 255, 255, 0.05); border: 2px solid var(--borda); border-radius: 14px;
+    transition: border-color 0.12s, transform 0.12s;
+}
+.mapa-card:hover { transform: translateY(-2px); border-color: var(--azul-claro); }
+.mapa-card.selecionado { border-color: var(--lima); background: rgba(212, 255, 58, 0.08); }
+.mapa-card canvas { width: 100%; border-radius: 8px; display: block; margin-bottom: 8px; }
+.mapa-card .t { font-weight: 800; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
+.mapa-card .d { font-size: 12px; color: var(--texto-2); margin-top: 2px; }
+.mapa-card .r { font-size: 12px; color: var(--ouro); margin-top: 4px; font-weight: 700; }
+.estrelas { color: var(--lima); letter-spacing: 2px; font-size: 13px; }
+.como-jogar { margin-top: 16px; text-align: left; font-size: 13px; color: var(--texto-2); background: rgba(0, 0, 0, 0.25); border-radius: 12px; padding: 10px 14px; }
+.como-jogar summary { cursor: pointer; font-weight: 700; color: var(--texto); }
+.como-jogar ul { margin: 8px 0 2px; padding-left: 18px; line-height: 1.6; }
+.como-jogar b { color: var(--texto); }
+.botoes-tela { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.btn-sec {
+    padding: 12px 26px; border-radius: 12px; font-weight: 800; font-size: 15px;
+    background: rgba(255, 255, 255, 0.08); border: 1px solid var(--borda);
+}
+.btn-sec:hover { background: rgba(255, 255, 255, 0.14); }
+.resumo { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 18px 0; }
+.resumo div { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--borda); border-radius: 12px; padding: 10px; }
+.resumo b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+.resumo span { font-size: 11px; color: var(--texto-2); text-transform: uppercase; letter-spacing: 0.08em; }
+.selo-recorde { display: inline-block; margin-top: 8px; padding: 4px 12px; border-radius: 20px; background: var(--lima); color: #0a1630; font-weight: 900; font-size: 13px; }
+.vitoria h1 { color: var(--lima); }
+.derrota h1 { color: var(--perigo); }
+
+/* ------------------------------------------------------------------ toasts / tooltip */
+#toasts {
+    position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    pointer-events: none; z-index: 5;
+}
+.toast {
+    padding: 8px 16px; border-radius: 10px;
+    background: rgba(7, 15, 31, 0.88); border: 1px solid var(--azul-claro);
+    font-weight: 700; font-size: 14px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    animation: toastIn 0.25s ease;
+    transition: opacity 0.3s, transform 0.3s;
+}
+.toast.perigo { border-color: var(--perigo); color: #ffc9c9; }
+.toast.sucesso { border-color: var(--lima); color: var(--lima); }
+.toast.dica { border-color: #4fc3f7; color: #b3e5fc; }
+.toast.saindo { opacity: 0; transform: translateY(-8px); }
+@keyframes toastIn { from { opacity: 0; transform: translateY(-10px); } }
+
+.tooltip {
+    position: fixed; z-index: 50; pointer-events: none;
+    width: 250px; padding: 10px 12px;
+    background: rgba(7, 15, 31, 0.96); border: 1px solid var(--azul-claro); border-radius: 12px;
+    font-size: 12px; line-height: 1.45; color: var(--texto-2);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    opacity: 0; transition: opacity 0.12s;
+}
+.tooltip.visivel { opacity: 1; }
+.tooltip b { color: var(--texto); font-size: 13px; }
+.tooltip .tt-stats { margin-top: 6px; color: var(--lima); font-weight: 700; }
+
+/* ------------------------------------------------------------------ responsivo */
+@media (max-width: 1100px) {
+    main { grid-template-columns: 1fr; }
+    .lateral { position: static; max-height: none; overflow: visible; }
+    .canvas-wrap { width: 100%; }
+    .lateral { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+    .marca { min-width: 0; }
+}
+@media (max-width: 700px) {
+    .topo { flex-wrap: wrap; gap: 10px; }
+    .hud-item { min-width: 70px; padding: 4px 8px; }
+    .hud-vida { min-width: 160px; }
+    .mapas, .resumo { grid-template-columns: 1fr 1fr; }
+    .atalhos { display: none; }
+}

@@ -1,0 +1,11 @@
+# Render Blueprint — site estático (HTML/CSS/JS puro, sem build)
+services:
+  - type: web
+    name: guardtower
+    runtime: static
+    buildCommand: echo "Sem etapa de build"
+    staticPublishPath: .
+    headers:
+      - path: /*
+        name: Cache-Control
+        value: no-cache

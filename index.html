@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>GuardTower — Tower Defense de Segurança</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+    <!-- ===================== TOPO / HUD ===================== -->
+    <header class="topo">
+        <div class="marca">
+            <svg class="escudo" viewBox="0 0 40 46" aria-hidden="true">
+                <path d="M20 2 L37 8 V22 C37 33 29 41 20 44 C11 41 3 33 3 22 V8 Z" fill="#1f5bff" stroke="#d4ff3a" stroke-width="2.5"/>
+                <path d="M12 23 l6 6 l11 -12" fill="none" stroke="#d4ff3a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <div>
+                <div class="marca-nome nome-jogo">Guard<span>Tower</span></div>
+                <div class="marca-sub">Tower Defense de Segurança</div>
+            </div>
+        </div>
+
+        <div class="hud">
+            <div class="hud-item hud-vida">
+                <span class="rotulo">Integridade do cliente</span>
+                <div class="linha">
+                    <div class="barra"><div id="hudVidaBarra"></div></div>
+                    <span id="hudVida" class="valor">100</span>
+                </div>
+            </div>
+            <div class="hud-item">
+                <span class="rotulo">Créditos</span>
+                <span id="hudDinheiro" class="valor dinheiro">$0</span>
+            </div>
+            <div class="hud-item">
+                <span class="rotulo">Onda</span>
+                <span id="hudOnda" class="valor">0/20</span>
+            </div>
+            <div class="hud-item">
+                <span class="rotulo">Pontos</span>
+                <span id="hudPontos" class="valor">0</span>
+            </div>
+        </div>
+
+        <div class="controles">
+            <button id="btnPausa" class="btn-icone" title="Pausar (Espaço)">❚❚</button>
+            <button id="btnVelocidade" class="btn-icone" title="Velocidade (F)">1×</button>
+            <button id="btnSom" class="btn-icone" title="Som (M)">♪</button>
+            <button id="btnMenu" class="btn-icone" title="Menu">☰</button>
+        </div>
+    </header>
+
+    <main>
+        <!-- ===================== MAPA ===================== -->
+        <section class="palco">
+            <div class="canvas-wrap">
+                <canvas id="gameCanvas"></canvas>
+                <div id="toasts"></div>
+                <div id="overlay" class="overlay"></div>
+            </div>
+            <div class="atalhos">
+                <span><kbd>1</kbd>–<kbd>6</kbd> produtos</span>
+                <span><kbd>U</kbd> melhorar</span>
+                <span><kbd>V</kbd> vender</span>
+                <span><kbd>T</kbd> alvo</span>
+                <span><kbd>N</kbd> chamar onda</span>
+                <span><kbd>Q</kbd>/<kbd>W</kbd> central</span>
+                <span><kbd>Espaço</kbd> pausa</span>
+                <span><kbd>F</kbd> velocidade</span>
+                <span><kbd>Shift</kbd>+clique instala vários</span>
+            </div>
+        </section>
+
+        <!-- ===================== LATERAL ===================== -->
+        <aside class="lateral">
+            <div class="painel">
+                <h2>Produtos de Segurança</h2>
+                <div id="loja" class="loja"></div>
+            </div>
+
+            <div class="painel painel-onda">
+                <h2 id="tituloOnda">Próxima onda</h2>
+                <div id="previewOnda" class="preview-onda"></div>
+                <div class="contagem"><div id="contagemBarra"></div></div>
+                <button id="btnOnda" class="btn-primario">Iniciar 1ª onda</button>
+            </div>
+
+            <div class="painel">
+                <h2>Central de Monitoramento</h2>
+                <div class="habilidades">
+                    <button id="habViatura" class="hab" data-hab="viatura">
+                        <span class="hab-icone">🚓</span>
+                        <span class="hab-nome">Viatura Tática</span>
+                        <span class="hab-info" id="habViaturaInfo">Q</span>
+                    </button>
+                    <button id="habPanico" class="hab" data-hab="panico">
+                        <span class="hab-icone">🚨</span>
+                        <span class="hab-nome">Botão de Pânico</span>
+                        <span class="hab-info" id="habPanicoInfo">W</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="painel" id="painelSelecao"></div>
+        </aside>
+    </main>
+</div>
+
+<div id="tooltip" class="tooltip"></div>
+
+<script src="gameData.js"></script>
+<script src="render.js"></script>
+<script src="personagens.js"></script>
+<script src="engine.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
