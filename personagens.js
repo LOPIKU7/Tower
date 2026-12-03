@@ -31,9 +31,15 @@ const ESTILOS = {
         cabeca: 'chapeu', corCabeca: '#2a2a30', item: 'arma', oculos: true, corrente: true,
         gravata: '#c62828', largura: 1.25,
     },
-    guarda: {
-        pele: '#e9b98c', camisa: '#1f5bff', calca: '#13161c', sapato: '#0b0b0b',
-        cabeca: 'quepe', corCabeca: '#0b2a7a', item: 'cassetete', emblema: true, cinto: '#d4ff3a', largura: 1.05,
+    policial: {
+        pele: '#d9a679', camisa: '#2a3b5f', calca: '#18202f', sapato: '#0b0b0b',
+        cabeca: 'quepe', corCabeca: '#18223a', faixa: '#d32f2f', item: 'cassetete',
+        emblema: true, corEmblema: '#ffd54a', cinto: '#111111', largura: 1.05,
+    },
+    vigia: {   // vigilante da guarita
+        pele: '#c98b5b', camisa: '#2f3a48', calca: '#1c2128', sapato: '#0b0b0b',
+        cabeca: 'bone', corCabeca: '#1d2a3c', rabo: '#3a2414', item: 'arma',
+        colete: '#3b4654', emblema: true, corEmblema: '#d4ff3a', largura: 1.0,
     },
 };
 
@@ -113,6 +119,7 @@ function desenharBoneco(c, est, o) {
         let sup, ante;
         const item = tras ? null : est.item;
         if (o.sentado) { sup = 1.6; ante = 0.4; }
+        else if (item === 'arma' && o.mira !== undefined) { sup = o.mira - 0.12; ante = o.mira + golpe * 0.25; }
         else if (item === 'arma') { sup = 1.3 - golpe * 0.35; ante = 1.55 - golpe * 0.3; }
         else if (item === 'laptop') { sup = 0.45; ante = 1.65; }
         else if (item === 'cassetete' || item === 'pe_de_cabra') {
@@ -173,7 +180,7 @@ function desenharBoneco(c, est, o) {
     if (est.cinto) { c.fillStyle = C(est.cinto); c.fillRect(-tw, base - 2.4 * u, tw * 2, 1.4 * u); }
     c.restore();
     if (est.emblema) {   // emblema no peito
-        c.fillStyle = COR.lima; caminhoRet(c, ombro[0] + tw * 0.05, ombro[1] + 2.2 * u, 3.2 * u, 3.2 * u, 0.8 * u); c.fill();
+        c.fillStyle = est.corEmblema || COR.lima; caminhoRet(c, ombro[0] + tw * 0.05, ombro[1] + 2.2 * u, 3.2 * u, 3.2 * u, 0.8 * u); c.fill();
         c.fillStyle = C(est.camisa); c.fillRect(ombro[0] + tw * 0.05 + 1.1 * u, ombro[1] + 3.3 * u, 1 * u, 1 * u);
     }
 
@@ -182,6 +189,11 @@ function desenharBoneco(c, est, o) {
     // cabeça
     const hx = ombro[0] + 0.8 * u, hy = ombro[1] - 5.6 * u, hr = 4.9 * u;
     c.fillStyle = C(est.pele); c.fillRect(hx - 1.4 * u, hy + 3 * u, 2.8 * u, 3 * u); // pescoço
+    if (est.rabo) {   // rabo de cavalo
+        c.fillStyle = C(est.rabo);
+        elipse(c, hx - hr * 1.05, hy + 1.2 * u, 1.9 * u, 3.6 * u); c.fill();
+        c.strokeStyle = contorno; c.lineWidth = 0.8; c.stroke();
+    }
     if (est.cabeca === 'capuz') {
         c.fillStyle = C(est.corCabeca); circulo(c, hx - 0.6 * u, hy - 0.2 * u, hr + 1.6 * u); c.fill();
         c.strokeStyle = contorno; c.lineWidth = 1; c.stroke();
@@ -225,7 +237,7 @@ function desenharChapeu(c, est, hx, hy, hr, u, C, contorno) {
             c.beginPath(); c.arc(hx, hy - 0.6 * u, hr + 0.3 * u, Math.PI, 0); c.closePath(); c.fill(); c.stroke();
             c.fillRect(hx, hy - 1.4 * u, hr + 3.6 * u, 1.4 * u); // aba
             if (est.cabeca === 'quepe') {
-                c.fillStyle = COR.lima; c.fillRect(hx - hr, hy - 2.2 * u, hr * 2, 1 * u);
+                c.fillStyle = est.faixa || COR.lima; c.fillRect(hx - hr, hy - 2.2 * u, hr * 2, 1 * u);
                 c.fillStyle = '#ffd54a'; circulo(c, hx + 2.6 * u, hy - 3.6 * u, 0.9 * u); c.fill();
             }
             break;
@@ -341,7 +353,7 @@ function desenharPersonagem(c, tipo, ent, tempo, opts = {}) {
         desenharMotoBike(c, u, ent.fase || 0, ent.flash);
         desenharBoneco(c, est, { h, fase: 0, andando: false, sentado: true, golpe: ent.golpe, flash: ent.flash, tempo });
     } else {
-        desenharBoneco(c, est, { h, fase: ent.fase || 0, andando, golpe: ent.golpe, flash: ent.flash, tempo });
+        desenharBoneco(c, est, { h, fase: ent.fase || 0, andando, golpe: ent.golpe, flash: ent.flash, tempo, mira: opts.mira });
     }
     c.restore();
     return { topo: ent.y + pe - h - (est.cabeca === 'chapeu' ? h * 0.12 : 0) };

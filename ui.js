@@ -27,10 +27,10 @@ const UI = (() => {
         lentidao:   ['Lentidão', (v) => Math.round(v * 100) + '%'],
         alvos:      ['Alvos por descarga', (v) => v],
         atordoa:    ['Atordoamento', (v) => v + 's'],
-        intervalo:  ['Despacho de guarda', (v) => 'a cada ' + v + 's'],
-        guardaVida: ['Vida do guarda', (v) => v],
-        guardaDano: ['Dano do guarda', (v) => v],
-        veCamuflado:['Vê camuflados', (v) => v ? 'Sim' : 'Não'],
+        intervalo:  ['Aciona a polícia', (v) => 'a cada ' + v + 's'],
+        policialVida: ['Vida do policial', (v) => v],
+        policialDano: ['Dano do policial', (v) => v],
+        desvio:     ['Desvio de rota', (v) => '+' + v + ' por trecho filmado'],
     };
     const MODOS = [['primeiro', 'Primeiro'], ['ultimo', 'Último'], ['forte', 'Forte'], ['perto', 'Perto']];
 
@@ -276,10 +276,11 @@ const UI = (() => {
                 <summary>Como jogar</summary>
                 <ul>
                     <li><b>Instale produtos</b> nos pontos <b>+</b> ao lado da rua. Cada invasor neutralizado rende créditos.</li>
-                    <li><b>Câmera CFTV</b> revela <b>Hackers</b> camuflados e faz os alvos receberem mais dano.</li>
-                    <li><b>Alarme Monitorado</b> despacha Guardas que bloqueiam a rua. <b>Névoa</b> deixa os invasores lentos.</li>
+                    <li>A quadrilha sai do <b>covil</b> e escolhe as ruas até o <b>cliente</b>. A <b>Câmera CFTV</b> faz os ladrões desviarem para trechos sem câmera, e quem é filmado recebe mais dano.</li>
+                    <li><b>Hackers</b> são invisíveis: só o <b>Alarme Monitorado</b> os revela. O alarme também chama <b>policiais</b>, que saem da <b>delegacia</b> e bloqueiam os invasores.</li>
+                    <li>A <b>Guarita de Vigilância</b> atira no invasor mais avançado. A <b>Névoa</b> deixa os invasores lentos.</li>
                     <li><b>Melhore</b> os produtos (até nível 3) e escolha o alvo: primeiro, último, mais forte ou mais perto.</li>
-                    <li>Use a <b>Central de Monitoramento</b>: Viatura Tática (Q) e Botão de Pânico (W).</li>
+                    <li>Use a <b>Central de Monitoramento</b>: a Viatura Tática (Q) sai da <b>Central de Segurança</b>; o Botão de Pânico (W) paralisa todos os invasores.</li>
                     <li>Chame a próxima onda antes da hora para ganhar <b>créditos extras</b>.</li>
                 </ul>
             </details>
@@ -292,6 +293,8 @@ const UI = (() => {
             c.drawImage(fundo, 0, 0);
             c.save(); c.scale(0.5, 0.5);
             desenharEsconderijo(c, m.L.x * TC + TC / 2, m.L.y * TC + TC / 2, 0);
+            desenharCentral(c, m.B.x * TC + TC / 2, m.B.y * TC + TC / 2, 0);
+            desenharDelegacia(c, m.P.x * TC + TC / 2, m.P.y * TC + TC / 2, 0, false);
             desenharCliente(c, m.C.x * TC + TC / 2, m.C.y * TC + TC / 2, 0, 1, 0);
             c.restore();
         });
@@ -314,9 +317,11 @@ const UI = (() => {
         });
         $('btnJogar').onclick = () => { Som.destravar(); novoJogo(mapaEscolhido); };
         if (G.mapaId !== mapaEscolhido) carregarMapa(mapaEscolhido);
-        G.torres = []; G.torrePorCelula = {}; G.inimigos = []; G.guardas = []; G.viaturas = [];
+        G.torres = []; G.torrePorCelula = {}; G.inimigos = []; G.policiais = []; G.viaturas = [];
         G.projeteis = []; G.raios = []; G.particulas = []; G.textos = []; G.corpos = [];
         G.vida = G.vidaMax = CFG.vidaBase; G.alarmeNivel = 0; G.alarmeAtivo = false; G.shake = 0;
+        G.delegaciaAtiva = 0;
+        recalcularRotas();
         atualizarSelecao();
     }
 

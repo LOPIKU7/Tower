@@ -85,18 +85,19 @@ function desenharFundo(c, mapa) {
     tracar(TC * 0.74, '#33373e');
     tracar(TC * 0.70, COR.asfalto);
     // textura do asfalto
-    for (const p of mapa.pontos) {
+    for (const p of mapa.ruas) {
+        const px = p.x * TC + TC / 2, py = p.y * TC + TC / 2;
         for (let i = 0; i < 6; i++) {
             c.fillStyle = r() < 0.5 ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.05)';
-            c.fillRect(p.x + (r() - 0.5) * TC * 0.6, p.y + (r() - 0.5) * TC * 0.6, 2, 2);
+            c.fillRect(px + (r() - 0.5) * TC * 0.6, py + (r() - 0.5) * TC * 0.6, 2, 2);
         }
     }
-    // faixa central tracejada
+    // faixa central tracejada (um trecho por ligação entre células de rua)
     c.save();
-    c.setLineDash([TC * 0.2, TC * 0.2]);
+    c.setLineDash([TC / 4, TC / 4]);
     c.lineWidth = 2; c.strokeStyle = COR.faixa; c.lineCap = 'butt';
     c.beginPath();
-    mapa.pontos.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y));
+    for (const s of segs) if (s[0] !== s[2] || s[1] !== s[3]) { c.moveTo(s[0], s[1]); c.lineTo(s[2], s[3]); }
     c.stroke();
     c.restore();
 
@@ -274,6 +275,14 @@ function clarao(c, x, y, tam) {
     c.closePath(); c.fill();
 }
 
+// medidas da vigilante dentro da guarita (o motor usa ombroGuarita para tirar a origem dos tiros)
+const GUARITA = { esc: 0.72, pes: TC * 0.36 };
+function ombroGuarita(t) {
+    const u = TC * 0.88 * GUARITA.esc / 40;
+    const lado = t.olhaEsq ? -1 : 1;
+    return { x: t.cx + lado * 1.26 * u, y: t.cy + GUARITA.pes - 26.8 * u, braco: 12 * u };
+}
+
 const DESENHO_TORRE = {
     cftv(c, t, tempo, icone) {
         placaTorre(c, gameData.torres.cftv.cor);
@@ -297,25 +306,48 @@ const DESENHO_TORRE = {
         }
     },
 
-    vigilante(c, t, tempo) {
-        placaTorre(c, gameData.torres.vigilante.cor);
-        const s = TC * 0.27;
-        const g = c.createLinearGradient(0, -s, 0, s);
-        g.addColorStop(0, COR.marcaClara); g.addColorStop(1, COR.marcaEsc);
-        c.fillStyle = g; caminhoRet(c, -s, -s, 2 * s, 2 * s, 5); c.fill();
-        c.strokeStyle = '#0a1a4a'; c.lineWidth = 1.5; c.stroke();
-        c.strokeStyle = COR.lima; c.lineWidth = 2;
-        caminhoRet(c, -s + 4, -s + 4, 2 * s - 8, 2 * s - 8, 3); c.stroke();
-        c.save(); c.rotate(t.ang);
-        const cano = TC * 0.4 + t.nivel * 3;
-        c.fillStyle = '#16191e'; c.fillRect(0, -2, cano, 4);
-        c.fillStyle = '#2b2f36'; c.fillRect(TC * 0.08, -4, TC * 0.14, 8);
-        c.fillStyle = '#f1c27d'; circulo(c, 0, 0, TC * 0.11); c.fill();
-        c.fillStyle = '#0b2a7a';
-        c.beginPath(); c.arc(-1, 0, TC * 0.12, Math.PI * 0.5, Math.PI * 1.5); c.fill();
-        c.fillStyle = COR.lima; c.fillRect(-TC * 0.06, -1.5, 4, 3);
-        if (tempo - (t.ultimoTiro || -9) < 0.07) clarao(c, cano + 3, 0, 7);
-        c.restore();
+    // guarita: cabine com a vigilante de pé atrás do balcão, mirando no alvo
+    vigilante(c, t, tempo, icone) {
+        const cor = gameData.torres.vigilante.cor;
+        const W = TC * 0.40;
+        // sombra e piso
+        c.fillStyle = 'rgba(0,0,0,0.3)'; caminhoRet(c, -W + 3, -TC * 0.40, 2 * W, TC * 0.84, 6); c.fill();
+        c.fillStyle = '#b9b2a2'; caminhoRet(c, -W, -TC * 0.42, 2 * W, TC * 0.82, 6); c.fill();
+        c.strokeStyle = 'rgba(0,0,0,0.3)'; c.lineWidth = 1; c.stroke();
+        // parede do fundo com a janela aberta
+        const gw = c.createLinearGradient(0, -TC * 0.36, 0, TC * 0.12);
+        gw.addColorStop(0, '#eef2f5'); gw.addColorStop(1, '#c9d2da');
+        c.fillStyle = gw; c.fillRect(-TC * 0.34, -TC * 0.36, TC * 0.68, TC * 0.48);
+        const gi = c.createLinearGradient(0, -TC * 0.29, 0, TC * 0.12);
+        gi.addColorStop(0, '#a9bccd'); gi.addColorStop(1, '#7b8fa3');
+        c.fillStyle = gi; c.fillRect(-TC * 0.28, -TC * 0.30, TC * 0.56, TC * 0.42);
+        c.fillStyle = 'rgba(255,255,255,0.22)'; c.fillRect(-TC * 0.28, -TC * 0.30, TC * 0.1, TC * 0.42);
+        c.strokeStyle = '#5f6b76'; c.lineWidth = 1; c.strokeRect(-TC * 0.28, -TC * 0.30, TC * 0.56, TC * 0.42);
+        // vigilante
+        desenharPersonagem(c, 'vigia', {
+            x: 0, y: GUARITA.pes - TC * 0.28, olhaEsq: !!t.olhaEsq, golpe: t.golpe || 0, fase: 0, flash: 0, id: t.id,
+        }, tempo, { escala: GUARITA.esc, mira: t.mira !== undefined ? t.mira : (icone ? 1.35 : 1.0) });
+        // balcão da frente
+        const gb = c.createLinearGradient(0, TC * 0.10, 0, TC * 0.40);
+        gb.addColorStop(0, '#dfe5ea'); gb.addColorStop(1, '#a9b4be');
+        c.fillStyle = gb; caminhoRet(c, -TC * 0.37, TC * 0.12, TC * 0.74, TC * 0.28, 3); c.fill();
+        c.strokeStyle = '#5f6b76'; c.lineWidth = 1; c.stroke();
+        c.fillStyle = '#7d8a96'; c.fillRect(-TC * 0.39, TC * 0.11, TC * 0.78, 3);
+        c.fillStyle = cor; c.fillRect(-TC * 0.37, TC * 0.22, TC * 0.74, 4);
+        // telhado
+        c.fillStyle = 'rgba(0,0,0,0.25)'; caminhoRet(c, -TC * 0.43, -TC * 0.44, TC * 0.86, TC * 0.14, 4); c.fill();
+        const gt = c.createLinearGradient(0, -TC * 0.50, 0, -TC * 0.36);
+        gt.addColorStop(0, '#4a5568'); gt.addColorStop(1, '#232a35');
+        c.fillStyle = gt; caminhoRet(c, -TC * 0.44, -TC * 0.50, TC * 0.88, TC * 0.13, 4); c.fill();
+        c.fillStyle = cor; c.fillRect(-TC * 0.44, -TC * 0.39, TC * 0.88, 2);
+        // giroflex e refletores por nível
+        const pisca = !icone && Math.sin(tempo * 6 + (t.id || 0)) > 0;
+        c.fillStyle = pisca ? '#ffb300' : '#7a5200'; circulo(c, 0, -TC * 0.51, 3); c.fill();
+        for (let i = 0; i < t.nivel; i++) {
+            const x = i ? TC * 0.32 : -TC * 0.32;
+            c.fillStyle = '#263238'; c.fillRect(x - 3, -TC * 0.54, 6, 4);
+            c.fillStyle = '#fff59d'; circulo(c, x, -TC * 0.54, 2); c.fill();
+        }
     },
 
     cerca(c, t, tempo) {
@@ -572,16 +604,97 @@ function desenharInimigo(c, e, tempo) {
     }
 }
 
-function desenharGuarda(c, g, tempo) {
+function desenharPolicial(c, p, tempo) {
     const pe = TC * 0.28;
     c.save();
-    c.globalAlpha = Math.min(1, g.vidaUtil);
-    c.fillStyle = 'rgba(0,0,0,0.28)'; elipse(c, g.x, g.y + pe, TC * 0.24, TC * 0.08); c.fill();
-    c.strokeStyle = 'rgba(212,255,58,0.8)'; c.lineWidth = 1.5;
-    elipse(c, g.x, g.y + pe, TC * 0.3, TC * 0.1); c.stroke();
-    const { topo } = desenharPersonagem(c, 'guarda', g, tempo, { andando: !g.lutando });
-    barraVida(c, g.x, topo - 7, TC * 0.55, Math.max(0, g.vida / g.vidaMax), COR.marcaClara);
+    c.fillStyle = 'rgba(0,0,0,0.28)'; elipse(c, p.x, p.y + pe, TC * 0.24, TC * 0.08); c.fill();
+    c.strokeStyle = p.voltando ? 'rgba(143,179,255,0.45)' : 'rgba(143,179,255,0.9)'; c.lineWidth = 1.5;
+    elipse(c, p.x, p.y + pe, TC * 0.3, TC * 0.1); c.stroke();
+    const { topo } = desenharPersonagem(c, 'policial', p, tempo, { andando: !p.lutando });
+    if (p.vida < p.vidaMax) barraVida(c, p.x, topo - 7, TC * 0.55, Math.max(0, p.vida / p.vidaMax), '#5c8dff');
     c.restore();
+}
+
+// ---------------------------------------------------------------- prédios de apoio
+function letreiro(c, x, y, texto, fundo, cor) {
+    c.font = `900 ${Math.round(TC * 0.17)}px "Segoe UI", system-ui, sans-serif`;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    const w = c.measureText(texto).width + 8;
+    c.fillStyle = fundo; caminhoRet(c, x - w / 2, y - TC * 0.12, w, TC * 0.24, 3); c.fill();
+    c.fillStyle = cor; c.fillText(texto, x, y + 0.5);
+}
+
+// Central de Segurança (B): de onde sai a Viatura Tática
+function desenharCentral(c, cx, cy, tempo) {
+    const s = TC * 0.5;
+    c.fillStyle = 'rgba(0,0,0,0.3)'; caminhoRet(c, cx - s + 3, cy - s + 5, 2 * s, 2 * s, 6); c.fill();
+    c.fillStyle = '#dfe4ea'; caminhoRet(c, cx - s, cy - s, 2 * s, 2 * s, 6); c.fill();
+    c.strokeStyle = '#6f7b88'; c.lineWidth = 1.5; c.stroke();
+    const g = c.createLinearGradient(cx, cy - s, cx, cy + s * 0.3);
+    g.addColorStop(0, COR.marcaClara); g.addColorStop(1, COR.marcaEsc);
+    c.fillStyle = g; caminhoRet(c, cx - s * 0.86, cy - s * 0.86, s * 1.72, s * 1.15, 5); c.fill();
+    desenharEscudo(c, cx - s * 0.4, cy - s * 0.3, s * 0.3);
+    // antena de rádio
+    c.strokeStyle = '#cfd8dc'; c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(cx + s * 0.45, cy - s * 0.1); c.lineTo(cx + s * 0.45, cy - s * 0.75); c.stroke();
+    const onda = (tempo * 1.5) % 1;
+    c.strokeStyle = `rgba(212,255,58,${1 - onda})`;
+    c.beginPath(); c.arc(cx + s * 0.45, cy - s * 0.75, 3 + onda * 9, -Math.PI * 0.85, -Math.PI * 0.15); c.stroke();
+    // garagem
+    c.fillStyle = '#3d4652'; c.fillRect(cx - s * 0.55, cy + s * 0.38, s * 1.1, s * 0.55);
+    c.strokeStyle = 'rgba(255,255,255,0.18)'; c.lineWidth = 1;
+    c.beginPath();
+    for (let yy = cy + s * 0.46; yy < cy + s * 0.92; yy += 3) { c.moveTo(cx - s * 0.55, yy); c.lineTo(cx + s * 0.55, yy); }
+    c.stroke();
+    letreiro(c, cx, cy + s * 1.12, 'CENTRAL', COR.marcaEsc, COR.lima);
+}
+
+// Delegacia (P): de onde saem os policiais chamados pelo alarme
+function desenharDelegacia(c, cx, cy, tempo, ativa) {
+    const s = TC * 0.5;
+    c.fillStyle = 'rgba(0,0,0,0.3)'; caminhoRet(c, cx - s + 3, cy - s + 5, 2 * s, 2 * s, 6); c.fill();
+    c.fillStyle = '#e9e4d8'; caminhoRet(c, cx - s, cy - s, 2 * s, 2 * s, 6); c.fill();
+    c.strokeStyle = '#7d7564'; c.lineWidth = 1.5; c.stroke();
+    const g = c.createLinearGradient(cx, cy - s, cx, cy + s * 0.3);
+    g.addColorStop(0, '#34466b'); g.addColorStop(1, '#16203a');
+    c.fillStyle = g; caminhoRet(c, cx - s * 0.86, cy - s * 0.86, s * 1.72, s * 1.15, 5); c.fill();
+    // estrela/distintivo
+    c.save(); c.translate(cx, cy - s * 0.3);
+    c.fillStyle = '#ffd54a';
+    c.beginPath();
+    for (let k = 0; k < 10; k++) {
+        const a = k * Math.PI / 5 - Math.PI / 2, rr = k % 2 ? s * 0.13 : s * 0.3;
+        c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
+    c.closePath(); c.fill();
+    c.strokeStyle = '#8a6d00'; c.lineWidth = 1; c.stroke();
+    c.restore();
+    // sirenes no telhado
+    const alt = Math.floor(tempo * 8) % 2;
+    for (const [i, x] of [[0, cx - s * 0.62], [1, cx + s * 0.62]]) {
+        const acesa = ativa && (alt === i);
+        c.save();
+        if (acesa) { c.shadowBlur = 14; c.shadowColor = i ? '#2979ff' : '#ff1744'; }
+        c.fillStyle = acesa ? (i ? '#2979ff' : '#ff1744') : (i ? '#13306b' : '#5a0d17');
+        circulo(c, x, cy - s * 0.62, 3.5); c.fill();
+        c.restore();
+    }
+    // portas
+    c.fillStyle = '#4e3b2a'; c.fillRect(cx - s * 0.22, cy + s * 0.4, s * 0.44, s * 0.55);
+    c.fillStyle = '#ffd54a'; circulo(c, cx + s * 0.12, cy + s * 0.68, 1.3); c.fill();
+    letreiro(c, cx, cy + s * 1.12, 'POLÍCIA', '#16203a', '#ffffff');
+}
+
+// trechos de rua filmados: o motor encarece esses trechos e os ladrões desviam
+function desenharRuasFilmadas(c, m, tempo) {
+    if (!G.custoCam) return;
+    const a = 0.10 + 0.04 * Math.sin(tempo * 2);
+    for (const r of m.ruas) {
+        const k = G.custoCam[r.y * m.cols + r.x];
+        if (k <= 1) continue;
+        c.fillStyle = `rgba(255,82,82,${Math.min(0.28, a + (k - 1) * 0.012)})`;
+        c.fillRect(r.x * TC + TC * 0.15, r.y * TC + TC * 0.15, TC * 0.7, TC * 0.7);
+    }
 }
 
 // invasor neutralizado: cai para trás e some
@@ -690,7 +803,10 @@ function renderizar() {
         }
     }
 
+    desenharRuasFilmadas(c, m, tempo);
     desenharEsconderijo(c, m.L.x * TC + TC / 2, m.L.y * TC + TC / 2, tempo);
+    desenharCentral(c, m.B.x * TC + TC / 2, m.B.y * TC + TC / 2, tempo);
+    desenharDelegacia(c, m.P.x * TC + TC / 2, m.P.y * TC + TC / 2, tempo, G.delegaciaAtiva > 0);
 
     // efeitos de chão
     for (const t of G.torres) {
@@ -716,12 +832,12 @@ function renderizar() {
     // personagens ordenados por profundidade
     const ents = [];
     for (const e of G.inimigos) ents.push([e.y, 0, e]);
-    for (const g of G.guardas) ents.push([g.y, 1, g]);
+    for (const p of G.policiais) ents.push([p.y, 1, p]);
     for (const v of G.viaturas) ents.push([v.y, 2, v]);
     ents.sort((a, b) => a[0] - b[0]);
     for (const [, k, o] of ents) {
         if (k === 0) desenharInimigo(c, o, tempo);
-        else if (k === 1) desenharGuarda(c, o, tempo);
+        else if (k === 1) desenharPolicial(c, o, tempo);
         else desenharViatura(c, o, tempo);
     }
 
